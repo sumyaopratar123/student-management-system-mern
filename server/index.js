@@ -5,38 +5,29 @@ const mongoose = require("mongoose");
 const cors = require("cors");
 const bodyParser = require("body-parser");
 
-// Routes
 const studentRoute = require("./routes/student.routes");
 
 const app = express();
 
-// =========================
 // Middleware
-// =========================
-
 app.use(cors());
-
 app.use(bodyParser.json());
-
 app.use(
   bodyParser.urlencoded({
     extended: true,
   })
 );
 
-// =========================
-// MongoDB Connection
-// =========================
-
+// MongoDB
 let mongoConnection = null;
 
 async function connectDB() {
   if (mongoose.connection.readyState === 1) {
-    return mongoose.connection;
+    return;
   }
 
   if (!process.env.MONGO_URI) {
-    throw new Error("MONGO_URI is missing in environment variables");
+    throw new Error("MONGO_URI is missing");
   }
 
   if (!mongoConnection) {
@@ -48,19 +39,14 @@ async function connectDB() {
   console.log(
     `✅ Connected to MongoDB! Database: "${mongoose.connection.name}"`
   );
-
-  return mongoose.connection;
 }
 
-// =========================
-// Health Check
-// =========================
-
+// Home / Health check
 app.get("/", async (req, res) => {
   try {
     await connectDB();
 
-    res.status(200).json({
+    res.json({
       success: true,
       message: "Student Management System API is running 🚀",
       database: "Connected",
@@ -68,23 +54,18 @@ app.get("/", async (req, res) => {
   } catch (error) {
     res.status(500).json({
       success: false,
-      message: "Server is running but MongoDB is not connected",
+      message: "MongoDB connection failed",
       error: error.message,
     });
   }
 });
 
-// =========================
-// Student Routes
-// =========================
-
+// Student API
 app.use("/students", async (req, res, next) => {
   try {
     await connectDB();
     next();
   } catch (error) {
-    console.error("❌ MongoDB Connection Error:", error.message);
-
     res.status(500).json({
       success: false,
       message: "MongoDB connection failed",
@@ -93,10 +74,7 @@ app.use("/students", async (req, res, next) => {
   }
 }, studentRoute);
 
-// =========================
-// 404 Handler
-// =========================
-
+// 404
 app.use((req, res) => {
   res.status(404).json({
     success: false,
@@ -104,12 +82,9 @@ app.use((req, res) => {
   });
 });
 
-// =========================
-// Error Handler
-// =========================
-
+// Error handler
 app.use((err, req, res, next) => {
-  console.error("❌ Error:", err.message);
+  console.error(err);
 
   res.status(err.statusCode || 500).json({
     success: false,
@@ -117,20 +92,14 @@ app.use((err, req, res, next) => {
   });
 });
 
-// =========================
-// Local Development Server
-// =========================
-
-const PORT = process.env.PORT || 4000;
-
+// Local server
 if (!process.env.VERCEL) {
+  const PORT = process.env.PORT || 4000;
+
   app.listen(PORT, () => {
     console.log(`✅ Server running on port ${PORT}`);
   });
 }
 
-// =========================
-// Export for Vercel
-// =========================
-
+// Vercel
 module.exports = app;
