@@ -7,70 +7,154 @@ import { MdDeleteForever } from "react-icons/md";
 
 const StudentList = () => {
   const [userForm, setUserForm] = useState([]);
-  const deleteStudent = (_id) => {
-    axios
-      .delete("http://localhost:4000/students/delete-student/" + _id)
-      .then(() => {
-        console.log("Data successfully deleted!");
-      })
-      .catch((error) => {
-        console.log(error);
-      });
+  const [error, setError] = useState("");
+
+  // Get all students
+  const getStudents = async () => {
+    try {
+      const res = await axios.get("/api/students/");
+
+      console.log("Students:", res.data);
+
+      setUserForm(res.data.data || []);
+      setError("");
+    } catch (error) {
+      console.error("Error fetching students:", error);
+
+      setError(
+        error.response?.data?.message ||
+          "Failed to load students."
+      );
+    }
   };
+
+  // Delete student
+  const deleteStudent = async (_id) => {
+    try {
+      await axios.delete(
+        `/api/students/delete-student/${_id}`
+      );
+
+      console.log("Data successfully deleted!");
+
+      // Refresh student list
+      getStudents();
+    } catch (error) {
+      console.error("Error deleting student:", error);
+
+      setError(
+        error.response?.data?.message ||
+          "Failed to delete student."
+      );
+    }
+  };
+
+  // Load students when page opens
   useEffect(() => {
-    axios
-      .get("http://localhost:4000/students/")
-      .then((res) => {
-        setUserForm(res.data.data);
-      })
-      .catch((error) => {
-        console.log(error);
-      });
-  }, [userForm]);
+    getStudents();
+  }, []);
+
   return (
-    <div>
+    <>
       <Navbar />
-      <h1 className="text-center mt-5">Students List</h1>
+
       <div className="container mt-5">
-        <table className="table table-hover ">
-          <thead>
-            <tr>
-              <th scope="col">Name</th>
-              <th scope="col">Email</th>
-              <th scope="col">Roll no</th>
-              <th scope="col">Action</th>
-            </tr>
-          </thead>
-          <tbody className="table-group-divider">
-            {userForm.map((user, index) => {
-              return (
-                <tr key={index}>
-                  <td>{user.name}</td>
-                  <td>{user.email}</td>
-                  <td>{user.rollno}</td>
-                  <td>
-                    <Link
-                      className="btn btn-primary btn-sm me-2"
-                      to={"/edit-student/" + user._id}
-                    >
-                      <FaEdit className="me-1 mb-1" />
-                      Edit
-                    </Link>
-                    <button
-                      className="btn btn-danger btn-sm"
-                      onClick={() => deleteStudent(user._id)}
-                    >
-                      <MdDeleteForever className="me-1 mb-1" />
-                      Delete
-                    </button>
+
+        <div className="d-flex justify-content-between align-items-center mb-4">
+          <h2>
+            Students List
+          </h2>
+
+          <Link
+            to="/create-student"
+            className="btn btn-primary"
+          >
+            Add Student
+          </Link>
+        </div>
+
+        {error && (
+          <div className="alert alert-danger">
+            {error}
+          </div>
+        )}
+
+        <div className="table-responsive">
+
+          <table className="table table-bordered table-striped">
+
+            <thead className="table-dark">
+              <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Roll no</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+
+            <tbody>
+
+              {userForm.length > 0 ? (
+                userForm.map((user) => (
+                  <tr key={user._id}>
+
+                    <td>
+                      {user.name}
+                    </td>
+
+                    <td>
+                      {user.email}
+                    </td>
+
+                    <td>
+                      {user.rollno}
+                    </td>
+
+                    <td>
+
+                      {/* Edit */}
+                      <Link
+                        className="btn btn-primary btn-sm me-2"
+                        to={"/edit-student/" + user._id}
+                      >
+                        <FaEdit className="me-1" />
+                        Edit
+                      </Link>
+
+                      {/* Delete */}
+                      <button
+                        className="btn btn-danger btn-sm"
+                        onClick={() =>
+                          deleteStudent(user._id)
+                        }
+                      >
+                        <MdDeleteForever className="me-1" />
+                        Delete
+                      </button>
+
+                    </td>
+
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td
+                    colSpan="4"
+                    className="text-center"
+                  >
+                    No students found
                   </td>
                 </tr>
-              );
-            })}
-          </tbody>
-        </table>
+              )}
+
+            </tbody>
+
+          </table>
+
+        </div>
+
       </div>
-    </div>
+    </>
   );
 };
 
