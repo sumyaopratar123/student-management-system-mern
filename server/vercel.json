@@ -1,13 +1,3 @@
 {
-  "version": 2,
-  "rewrites": [
-    {
-      "source": "/",
-      "destination": "/api/index"
-    },
-    {
-      "source": "/students/:path*",
-      "destination": "/api/index/students/:path*"
-    }
-  ]
+  "version": 2
 }
