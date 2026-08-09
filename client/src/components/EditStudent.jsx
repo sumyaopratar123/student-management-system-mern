@@ -10,88 +10,174 @@ const EditStudent = () => {
     email: "",
     rollno: "",
   });
-  let params = useParams();
-  let navigate = useNavigate();
+
+  const [error, setError] = useState("");
+
+  const params = useParams();
+  const navigate = useNavigate();
+
   const inputsHandler = (e) => {
     setUserForm((prevNext) => ({
       ...prevNext,
       [e.target.name]: e.target.value,
     }));
+
+    setError("");
   };
-  const onUpdate = (e) => {
+
+  // Update Student
+  const onUpdate = async (e) => {
     e.preventDefault();
-    axios
-      .put("http://localhost:4000/students/update-student/" + params.id, {
-        name: userForm.name,
-        email: userForm.email,
-        rollno: userForm.rollno,
-      })
-      .then((res) => {
-        console.log({ status: res.status });
-        navigate("/student-list");
+
+    try {
+      const res = await axios.put(
+        `/api/students/update-student/${params.id}`,
+        {
+          name: userForm.name,
+          email: userForm.email,
+          rollno: userForm.rollno,
+        }
+      );
+
+      console.log({
+        status: res.status,
+        data: res.data,
       });
+
+      navigate("/student-list");
+    } catch (error) {
+      console.error("Error updating student:", error);
+
+      setError(
+        error.response?.data?.message ||
+          "Failed to update student. Please try again."
+      );
+    }
   };
+
+  // Get Student
   useEffect(() => {
-    axios
-      .get("http://localhost:4000/students/get-student/" + params.id)
-      .then((res) => {
+    const getStudent = async () => {
+      try {
+        const res = await axios.get(
+          `/api/students/get-student/${params.id}`
+        );
+
+        console.log(res.data);
+
         setUserForm({
           name: res.data.data.name,
           email: res.data.data.email,
           rollno: res.data.data.rollno,
         });
-      });
-  }, []);
+      } catch (error) {
+        console.error("Error fetching student:", error);
+
+        setError(
+          error.response?.data?.message ||
+            "Failed to load student details."
+        );
+      }
+    };
+
+    getStudent();
+  }, [params.id]);
+
   return (
-    <div>
+    <>
       <Navbar />
+
       <div className="container mt-5">
-        <div className="form-wrapper">
-          <form onSubmit={onUpdate}>
-            <div className="mb-3">
-              <label className="form-label">Name</label>
-              <input
-                type="text"
-                className="form-control"
-                name="name"
-                id="name"
-                value={userForm.name}
-                onChange={inputsHandler}
-              />
+        <div className="row justify-content-center">
+          <div className="col-md-6">
+
+            <div className="card shadow">
+              <div className="card-body">
+
+                <h2 className="text-center mb-4">
+                  <MdEditNote className="me-2" />
+                  Edit Student
+                </h2>
+
+                {error && (
+                  <div className="alert alert-danger">
+                    {error}
+                  </div>
+                )}
+
+                <form onSubmit={onUpdate}>
+
+                  {/* Name */}
+                  <div className="mb-3">
+                    <label className="form-label">
+                      Name
+                    </label>
+
+                    <input
+                      type="text"
+                      name="name"
+                      className="form-control"
+                      placeholder="Enter student name"
+                      value={userForm.name}
+                      onChange={inputsHandler}
+                      required
+                    />
+                  </div>
+
+                  {/* Email */}
+                  <div className="mb-3">
+                    <label className="form-label">
+                      Email
+                    </label>
+
+                    <input
+                      type="email"
+                      name="email"
+                      className="form-control"
+                      placeholder="Enter student email"
+                      value={userForm.email}
+                      onChange={inputsHandler}
+                      required
+                    />
+                  </div>
+
+                  {/* Roll Number */}
+                  <div className="mb-3">
+                    <label className="form-label">
+                      Roll no.
+                    </label>
+
+                    <input
+                      type="text"
+                      name="rollno"
+                      className="form-control"
+                      placeholder="Enter roll number"
+                      value={userForm.rollno}
+                      onChange={inputsHandler}
+                      required
+                    />
+                  </div>
+
+                  {/* Update Button */}
+                  <div className="text-center">
+                    <button
+                      type="submit"
+                      className="btn btn-primary"
+                    >
+                      <MdEditNote className="me-2" />
+                      Update
+                    </button>
+                  </div>
+
+                </form>
+
+              </div>
             </div>
-            <div className="mb-3">
-              <label className="form-label">Email</label>
-              <input
-                type="text"
-                className="form-control"
-                name="email"
-                id="email"
-                value={userForm.email}
-                onChange={inputsHandler}
-              />
-            </div>
-            <div className="mb-3">
-              <label className="form-label">Roll no.</label>
-              <input
-                type="text"
-                className="form-control"
-                name="rollno"
-                id="rollno"
-                value={userForm.rollno}
-                onChange={inputsHandler}
-              />
-            </div>
-            <div className="mb-3">
-              <button type="submit" className="btn btn-primary">
-                <MdEditNote className="me-1 mb-1" />
-                Update
-              </button>
-            </div>
-          </form>
+
+          </div>
         </div>
-        
       </div>
-    </div>
+    </>
   );
 };
 
