@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import axios from "axios";
 import { Link } from "react-router-dom";
 import Navbar from "./Navbar";
@@ -6,50 +6,32 @@ import { FaEdit } from "react-icons/fa";
 import { MdDeleteForever } from "react-icons/md";
 
 const StudentList = () => {
-  const [userForm, setUserForm] = useState([]);
-  const [error, setError] = useState("");
+  const [students, setStudents] = useState([]);
 
-  // Get all students
   const getStudents = async () => {
     try {
-      const res = await axios.get("/api/students/");
+      const res = await axios.get("http://localhost:4000/students/");
 
       console.log("Students:", res.data);
 
-      setUserForm(res.data.data || []);
-      setError("");
+      setStudents(res.data.data || []);
     } catch (error) {
       console.error("Error fetching students:", error);
-
-      setError(
-        error.response?.data?.message ||
-          "Failed to load students."
-      );
     }
   };
 
-  // Delete student
-  const deleteStudent = async (_id) => {
+  const deleteStudent = async (id) => {
     try {
       await axios.delete(
-        `/api/students/delete-student/${_id}`
+        "http://localhost:4000/students/delete-student/" + id
       );
 
-      console.log("Data successfully deleted!");
-
-      // Refresh student list
       getStudents();
     } catch (error) {
-      console.error("Error deleting student:", error);
-
-      setError(
-        error.response?.data?.message ||
-          "Failed to delete student."
-      );
+      console.error("Delete error:", error);
     }
   };
 
-  // Load students when page opens
   useEffect(() => {
     getStudents();
   }, []);
@@ -61,9 +43,7 @@ const StudentList = () => {
       <div className="container mt-5">
 
         <div className="d-flex justify-content-between align-items-center mb-4">
-          <h2>
-            Students List
-          </h2>
+          <h1>Students List</h1>
 
           <Link
             to="/create-student"
@@ -73,85 +53,62 @@ const StudentList = () => {
           </Link>
         </div>
 
-        {error && (
-          <div className="alert alert-danger">
-            {error}
-          </div>
-        )}
+        <table className="table table-bordered table-striped">
 
-        <div className="table-responsive">
+          <thead className="table-dark">
+            <tr>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Roll no</th>
+              <th>Action</th>
+            </tr>
+          </thead>
 
-          <table className="table table-bordered table-striped">
+          <tbody>
 
-            <thead className="table-dark">
+            {students.length === 0 ? (
               <tr>
-                <th>Name</th>
-                <th>Email</th>
-                <th>Roll no</th>
-                <th>Action</th>
+                <td colSpan="4" className="text-center">
+                  No students found
+                </td>
               </tr>
-            </thead>
+            ) : (
+              students.map((student) => (
+                <tr key={student._id}>
 
-            <tbody>
+                  <td>{student.name}</td>
 
-              {userForm.length > 0 ? (
-                userForm.map((user) => (
-                  <tr key={user._id}>
+                  <td>{student.email}</td>
 
-                    <td>
-                      {user.name}
-                    </td>
+                  <td>{student.rollno}</td>
 
-                    <td>
-                      {user.email}
-                    </td>
+                  <td>
 
-                    <td>
-                      {user.rollno}
-                    </td>
+                    <Link
+                      to={"/edit-student/" + student._id}
+                      className="btn btn-primary btn-sm me-2"
+                    >
+                      <FaEdit /> Edit
+                    </Link>
 
-                    <td>
+                    <button
+                      className="btn btn-danger btn-sm"
+                      onClick={() =>
+                        deleteStudent(student._id)
+                      }
+                    >
+                      <MdDeleteForever /> Delete
+                    </button>
 
-                      {/* Edit */}
-                      <Link
-                        className="btn btn-primary btn-sm me-2"
-                        to={"/edit-student/" + user._id}
-                      >
-                        <FaEdit className="me-1" />
-                        Edit
-                      </Link>
-
-                      {/* Delete */}
-                      <button
-                        className="btn btn-danger btn-sm"
-                        onClick={() =>
-                          deleteStudent(user._id)
-                        }
-                      >
-                        <MdDeleteForever className="me-1" />
-                        Delete
-                      </button>
-
-                    </td>
-
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td
-                    colSpan="4"
-                    className="text-center"
-                  >
-                    No students found
                   </td>
+
                 </tr>
-              )}
+              ))
+            )}
 
-            </tbody>
+          </tbody>
 
-          </table>
-
-        </div>
+        </table>
 
       </div>
     </>

@@ -10,46 +10,46 @@ const CreateStudent = () => {
     rollno: "",
   });
 
-  const [send, setSend] = useState(false);
+  const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
   const inputsHandler = (e) => {
-    setUserForm((prevNext) => ({
-      ...prevNext,
+    setUserForm({
+      ...userForm,
       [e.target.name]: e.target.value,
-    }));
-
-    setSend(false);
-    setError("");
+    });
   };
 
   const onSubmit = async (e) => {
     e.preventDefault();
 
+    setMessage("");
+    setError("");
+
     try {
       const res = await axios.post(
-        "/api/students/create-student",
+        "http://localhost:4000/students/create-student",
         userForm
       );
 
-      console.log(res.data);
+      console.log("Response:", res.data);
 
-      setSend(true);
+      if (res.data.success) {
+        setMessage("Student added successfully!");
 
-      setUserForm({
-        name: "",
-        email: "",
-        rollno: "",
-      });
+        setUserForm({
+          name: "",
+          email: "",
+          rollno: "",
+        });
+      }
     } catch (error) {
-      console.error("Error adding student:", error);
+      console.error("Error:", error);
 
       setError(
         error.response?.data?.message ||
           "Failed to add student. Please try again."
       );
-
-      setSend(false);
     }
   };
 
@@ -59,99 +59,86 @@ const CreateStudent = () => {
 
       <div className="container mt-5">
         <div className="row justify-content-center">
-          <div className="col-md-6">
+          <div className="col-md-8">
+            <div className="card shadow p-4">
 
-            <div className="card shadow">
-              <div className="card-body">
+              <h1 className="text-center mb-4">
+                <FaPlus className="me-2" />
+                Add a Student
+              </h1>
 
-                <h2 className="text-center mb-4">
-                  <FaPlus className="me-2" />
-                  Add a Student
-                </h2>
+              <form onSubmit={onSubmit}>
 
-                <form onSubmit={onSubmit}>
+                <div className="mb-3">
+                  <label className="form-label">
+                    Name
+                  </label>
 
-                  {/* Name */}
-                  <div className="mb-3">
-                    <label className="form-label">
-                      Name
-                    </label>
+                  <input
+                    type="text"
+                    name="name"
+                    className="form-control"
+                    value={userForm.name}
+                    onChange={inputsHandler}
+                    required
+                  />
+                </div>
 
-                    <input
-                      type="text"
-                      name="name"
-                      className="form-control"
-                      placeholder="Enter student name"
-                      value={userForm.name}
-                      onChange={inputsHandler}
-                      required
-                    />
-                  </div>
+                <div className="mb-3">
+                  <label className="form-label">
+                    Email
+                  </label>
 
-                  {/* Email */}
-                  <div className="mb-3">
-                    <label className="form-label">
-                      Email
-                    </label>
+                  <input
+                    type="email"
+                    name="email"
+                    className="form-control"
+                    value={userForm.email}
+                    onChange={inputsHandler}
+                    required
+                  />
+                </div>
 
-                    <input
-                      type="email"
-                      name="email"
-                      className="form-control"
-                      placeholder="Enter student email"
-                      value={userForm.email}
-                      onChange={inputsHandler}
-                      required
-                    />
-                  </div>
+                <div className="mb-3">
+                  <label className="form-label">
+                    Roll no.
+                  </label>
 
-                  {/* Roll No */}
-                  <div className="mb-3">
-                    <label className="form-label">
-                      Roll no.
-                    </label>
+                  <input
+                    type="text"
+                    name="rollno"
+                    className="form-control"
+                    value={userForm.rollno}
+                    onChange={inputsHandler}
+                    required
+                  />
+                </div>
 
-                    <input
-                      type="text"
-                      name="rollno"
-                      className="form-control"
-                      placeholder="Enter roll number"
-                      value={userForm.rollno}
-                      onChange={inputsHandler}
-                      required
-                    />
-                  </div>
+                <div className="text-center">
+                  <button
+                    type="submit"
+                    className="btn btn-primary"
+                  >
+                    <FaPlus className="me-2" />
+                    Add Student
+                  </button>
+                </div>
 
-                  {/* Submit Button */}
-                  <div className="text-center">
-                    <button
-                      type="submit"
-                      className="btn btn-primary"
-                    >
-                      <FaPlus className="me-2" />
-                      Add Student
-                    </button>
-                  </div>
+              </form>
 
-                </form>
+              {message && (
+                <div className="alert alert-success mt-3">
+                  {message}
+                </div>
+              )}
 
-                {/* Success Message */}
-                {send && (
-                  <div className="alert alert-success mt-3">
-                    Added Successfully!
-                  </div>
-                )}
+              {error && (
+                <div className="alert alert-danger mt-3">
+                  {error}
+                </div>
+              )}
 
-                {/* Error Message */}
-                {error && (
-                  <div className="alert alert-danger mt-3">
-                    {error}
-                  </div>
-                )}
-
-              </div>
             </div>
-
           </div>
         </div>
       </div>

@@ -1,90 +1,111 @@
-let mongoose = require("mongoose"),
-    express = require("express"),
-    router = express.Router();
-    RateLimit = require("express-rate-limit");
-// Student Model
-let studentSchema = require("../models/Student");
-// set up rate limiter: maximum of 100 requests per 15 minutes
-const limiter = RateLimit({
-    windowMs: 15 * 60 * 1000, // 15 minutes
-    max: 100, // max 100 requests per windowMs
+const express = require("express");
+
+const router = express.Router();
+
+// Temporary memory storage
+let students = [];
+
+// GET all students
+router.get("/", (req, res) => {
+  res.json({
+    success: true,
+    data: students,
+  });
 });
 
-// apply rate limiter to all requests
-router.use(limiter);
-// CREATE Student
-router.route("/create-student").post(async (req, res, next) => {
-    await studentSchema
-        .create(req.body)
-        .then((result) => {
-            res.json({
-                data: result,
-                message: "Data successfully added!",
-                status: 200,
-            });
-        })
-        .catch((err) => {
-            return next(err);
-        });
+// CREATE student
+router.post("/create-student", (req, res) => {
+  const { name, email, rollno } = req.body;
+
+  if (!name || !email || !rollno) {
+    return res.status(400).json({
+      success: false,
+      message: "All fields are required",
+    });
+  }
+
+  const student = {
+    _id: Date.now().toString(),
+    name,
+    email,
+    rollno,
+  };
+
+  students.push(student);
+
+  res.status(201).json({
+    success: true,
+    message: "Student added successfully",
+    data: student,
+  });
 });
-// READ Students
-router.route("/").get(async (req, res, next) => {
-    await studentSchema
-        .find()
-        .then((result) => {
-            res.json({
-                data: result,
-                message: "All items successfully fetched.",
-                status: 200,
-            });
-        })
-        .catch((err) => {
-            return next(err);
-        });
+
+// GET single student
+router.get("/get-student/:id", (req, res) => {
+  const student = students.find(
+    (student) => student._id === req.params.id
+  );
+
+  if (!student) {
+    return res.status(404).json({
+      success: false,
+      message: "Student not found",
+    });
+  }
+
+  res.json({
+    success: true,
+    data: student,
+  });
 });
-// Get Single Student
-router.route("/get-student/:id").get(async (req, res, next) => {
-    await studentSchema
-        .findById(req.params.id)
-        .then((result) => {
-            res.json({
-                data: result,
-                message: "Data successfully fetched.",
-                status: 200,
-            });
-        })
-        .catch((err) => {
-            return next(err);
-        });
+
+// UPDATE student
+router.put("/update-student/:id", (req, res) => {
+  const index = students.findIndex(
+    (student) => student._id === req.params.id
+  );
+
+  if (index === -1) {
+    return res.status(404).json({
+      success: false,
+      message: "Student not found",
+    });
+  }
+
+  students[index] = {
+    ...students[index],
+    name: req.body.name,
+    email: req.body.email,
+    rollno: req.body.rollno,
+  };
+
+  res.json({
+    success: true,
+    message: "Student updated successfully",
+    data: students[index],
+  });
 });
-// Update Student
-router.route("/update-student/:id").put(async (req, res, next) => {
-    await studentSchema
-        .findByIdAndUpdate(req.params.id, {
-            $set: req.body,
-        })
-        .then((result) => {
-            console.log(result);
-            res.json({
-                data: result,
-                msg: "Data successfully updated.",
-            });
-        })
-        .catch((err) => {
-            console.log(err);
-        });
+
+// DELETE student
+router.delete("/delete-student/:id", (req, res) => {
+  const index = students.findIndex(
+    (student) => student._id === req.params.id
+  );
+
+  if (index === -1) {
+    return res.status(404).json({
+      success: false,
+      message: "Student not found",
+    });
+  }
+
+  const deletedStudent = students.splice(index, 1);
+
+  res.json({
+    success: true,
+    message: "Student deleted successfully",
+    data: deletedStudent[0],
+  });
 });
-// Delete Student
-router.route("/delete-student/:id").delete(async (req, res, next) => {
-    await studentSchema
-        .findByIdAndDelete(req.params.id)
-        .then(() => {
-            res.json({
-                msg: "Data successfully updated.",
-            });
-        })
-        .catch((err) => {
-            console.log(err);
-        });
-});
+
 module.exports = router;
